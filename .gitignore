@@ -1,0 +1,30 @@
+﻿# Python virtual environment & cache
+venv/
+.venv/
+_pycache_/
+*.py[cod]
+
+# Raw GTFS feeds & large archives
+data/raw/
+*.zip
+*.parquet
+
+# dbt logs, compiled target & packages
+TransitIQ_dbt/logs/
+TransitIQ_dbt/target/
+TransitIQ_dbt/dbt_packages/
+logs/
+target/
+dbt_packages/
+
+# Airflow runtime logs & local state
+airflow/logs/
+airflow/*.pid
+airflow/*.cfg
+airflow/airflow.db
+
+# Environment secrets & OS/editor files
+.env
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_agency
+    columns:
+      - name: global_agency_id
+        tests: [not_null]
+
+  - name: stg_routes
+    columns:
+      - name: global_route_id
+        tests: [not_null, unique]
+      - name: route_type
+        tests: [not_null]
+
+  - name: stg_trips
+    columns:
+      - name: global_trip_id
+        tests: [not_null, unique]
+      - name: global_route_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_routes')
+              field: global_route_id
+
+  - name: stg_stops
+    columns:
+      - name: global_stop_id
+        tests: [not_null, unique]
+
+  - name: stg_stop_times
+    columns:
+      - name: global_trip_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_trips')
+              field: global_trip_id
+      - name: global_stop_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_stops')
+              field: global_stop_id
+      - name: stop_sequence
+        tests: [not_null]
+
+  - name: stg_trip_updates
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+  

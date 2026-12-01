@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: ods
+    database: TransitIQ
+    schema: ods
+    tables:
+      - name: agency
+      - name: routes
+      - name: trips
+      - name: stops
+      - name: stop_times
+      - name: calendar
+      - name: calendar_dates
+      - name: city
+      
+  - name: stream
+    database: TransitIQ
+    schema: stream
+    tables:
+      - name: trip_updates_raw

@@ -1,0 +1,25 @@
+transitiq_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: sqlserver
+      driver: "ODBC Driver 18 for SQL Server"
+      server: localhost
+      port: 1433
+      database: TransitIQ
+      schema: dbo
+      windows_login: true
+      trust_cert: true
+      threads: 4
+
+    docker:
+      type: sqlserver
+      driver: "ODBC Driver 18 for SQL Server"
+      server: "{{ env_var('DB_HOST', 'host.docker.internal') }}"
+      port: 1433
+      database: TransitIQ
+      schema: dbo
+      user: "{{ env_var('DB_USER', 'airflow_user') }}"
+      password: "{{ env_var('DB_PASSWORD') }}"
+      trust_cert: true
+      threads: 4

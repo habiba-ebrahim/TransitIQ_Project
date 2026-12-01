@@ -1,0 +1,85 @@
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__WEBSERVER__SECRET_KEY: 'transitiq-secret-key'
+    DB_HOST: host.docker.internal
+    DB_USER: airflow_user
+    DB_PASSWORD: TransitIQ_Airflow_2026!
+    KAFKA_BOOTSTRAP: host.docker.internal:29092
+    DBT_PROFILES_DIR: /opt/airflow/transitiq_dbt
+    PYTHONPATH: /opt/airflow
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ../transitiq_dbt:/opt/airflow/transitiq_dbt
+    - ../ingestion:/opt/airflow/ingestion
+    - ../streaming:/opt/airflow/streaming
+    - ../dashboard:/opt/airflow/dashboard
+    - ../config:/opt/airflow/config
+    - ../data:/opt/airflow/data
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  airflow-postgres:
+    image: postgres:15
+    container_name: transitiq-airflow-db
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 5
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: transitiq-airflow-init
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create \
+          --username admin \
+          --password admin \
+          --firstname Hany \
+          --lastname Talaat \
+          --role Admin \
+          --email admin@transitiq.local || true
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: transitiq-airflow-webserver
+    command: webserver
+    ports:
+      - "8080:8080"
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: transitiq-airflow-scheduler
+    command: scheduler
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully

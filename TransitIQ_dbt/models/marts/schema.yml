@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: dim_stop
+    columns:
+      - name: stop_key
+        tests: [not_null, unique]
+  - name: dim_route
+    columns:
+      - name: route_key
+        tests: [not_null, unique]
+  - name: dim_trip
+    columns:
+      - name: trip_key
+        tests: [not_null, unique]
+  - name: dim_service
+    columns:
+      - name: service_key
+        tests: [not_null, unique]
+  - name: dim_agency
+    columns:
+      - name: agency_key
+        tests: [not_null, unique]
+  - name: dim_city
+    columns:
+      - name: city_key
+        tests: [not_null, unique]
+
+  - name: fact_stop_times
+    columns:
+      - name: trip_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_trip'), field: trip_key}
+      - name: stop_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_stop'), field: stop_key}
+      - name: city_key
+        tests:
+          - relationships: {to: ref('dim_city'), field: city_key}
+
+  - name: fact_trips
+    columns:
+      - name: trip_key
+        tests: [not_null, unique]
+
+  - name: fact_trip_updates
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: trip_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_trip'), field: trip_key}
+      - name: stop_key
+        tests:
+          - relationships: {to: ref('dim_stop'), field: stop_key}
+      - name: schedule_relationship
+        tests:
+          - accepted_values:
+              values: ['SCHEDULED', 'SKIPPED']
+
+  - name: agg_trip_delay_hourly
+    columns:
+      - name: agg_key
+        tests: [not_null, unique]
+
+  
