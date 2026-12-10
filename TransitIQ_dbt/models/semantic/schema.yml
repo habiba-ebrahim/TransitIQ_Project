@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: agg_trip_delay_hourly
+    description: "Semantic layer. Hourly route-level delay aggregate (incremental, last 2 hours rebuilt)."
+    columns:
+      - name: agg_key
+        tests: [not_null, unique]
+      - name: city_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_city'), field: city_key}
+      - name: event_date_key
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_key}
+
+  - name: mart_city_transit_overview
+    columns:
+      - name: city_key
+        tests: [not_null, unique]
+
+  - name: mart_route_performance
+    columns:
+      - name: route_key
+        tests: [not_null, unique]
+
+  - name: mart_hourly_delay_trends
+    columns:
+      - name: event_hour
+        tests: [not_null]
+
+  - name: mart_daily_delay_trends
+    columns:
+      - name: event_date
+        tests: [not_null]

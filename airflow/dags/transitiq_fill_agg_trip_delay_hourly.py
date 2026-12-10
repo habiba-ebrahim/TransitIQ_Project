@@ -38,34 +38,34 @@ def check_upstream_fact_rows():
 
 
 def verify_agg_populated():
-    """Verifies dwh.agg_trip_delay_hourly now contains aggregated rows."""
+    """Verifies semantic.agg_trip_delay_hourly now contains aggregated rows."""
     conn = get_conn()
     cur = conn.cursor()
-    cur.execute("SELECT COUNT(*) FROM dwh.agg_trip_delay_hourly;")
+    cur.execute("SELECT COUNT(*) FROM semantic.agg_trip_delay_hourly;")
     agg_count = cur.fetchone()[0]
     conn.close()
 
     if agg_count == 0:
         raise ValueError(
-            "dwh.agg_trip_delay_hourly is still empty after dbt run. "
+            "semantic.agg_trip_delay_hourly is still empty after dbt run. "
             "Check dim_route / dim_city join keys in agg_trip_delay_hourly.sql."
         )
-    print(f"Success: dwh.agg_trip_delay_hourly now has {agg_count} rows.")
+    print(f"Success: semantic.agg_trip_delay_hourly now has {agg_count} rows.")
 
 
 with DAG(
     dag_id="transitiq_fill_agg_trip_delay_hourly",
-    description="Populates and tests dwh.agg_trip_delay_hourly from dwh.fact_trip_updates",
+    description="Populates and tests semantic.agg_trip_delay_hourly from dwh.fact_trip_updates",
     start_date=datetime(2026, 11, 28),
-    schedule="*/15 * * * *",
+    schedule=None,                       # manual backfill/repair tool; the streaming DAG already keeps the aggregate current,
     catchup=False,
     max_active_runs=1,
     params={
         "full_refresh": Param(
-            True,
+            False,
             type="boolean",
             title="Full Refresh (--full-refresh)",
-            description="Rebuild dwh.agg_trip_delay_hourly from all rows in dwh.fact_trip_updates",
+            description="Rebuild semantic.agg_trip_delay_hourly from all rows in dwh.fact_trip_updates",
         ),
     },
     default_args={
@@ -73,7 +73,7 @@ with DAG(
         "retries": 1,
         "retry_delay": timedelta(minutes=1),
     },
-    tags=["transitiq", "dwh", "aggregation", "dbt"],
+    tags=["transitiq", "semantic", "aggregation", "dbt"],
 ) as dag:
 
     check_source = PythonOperator(

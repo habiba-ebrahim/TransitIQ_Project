@@ -45,12 +45,17 @@ def publish_trip_update(body: TripUpdateIn):
         try:
             trip_ok = db.trip_exists(body.city_id, body.global_trip_id)
             stop_ok = db.stop_exists(body.city_id, body.global_stop_id)
+            on_trip_ok = (not trip_ok or not stop_ok) or db.stop_in_trip(
+                body.city_id, body.global_trip_id, body.global_stop_id, body.stop_sequence)
         except Exception as exc:
             raise HTTPException(503, f"ID validation failed (SQL Server): {exc}")
         if not trip_ok:
             raise HTTPException(422, f"Unknown global_trip_id for city {body.city_id}: {body.global_trip_id}")
         if not stop_ok:
             raise HTTPException(422, f"Unknown global_stop_id for city {body.city_id}: {body.global_stop_id}")
+        if not on_trip_ok:
+            raise HTTPException(422, f"Stop {body.global_stop_id} (sequence {body.stop_sequence}) "
+                                     f"is not part of trip {body.global_trip_id}")
 
     event = ks.build_event(body.model_dump())
     try:

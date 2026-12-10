@@ -2,6 +2,7 @@ from datetime import datetime
 from airflow import DAG
 from airflow.models.param import Param
 from airflow.operators.bash import BashOperator
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 
 PROJECT_DIR = "/opt/airflow"
 DBT_DIR = "/opt/airflow/transitiq_dbt"
@@ -109,9 +110,17 @@ with DAG(
         ),
     )
 
+    trigger_dashboard_refresh = TriggerDagRunOperator(
+        task_id="trigger_dashboard_refresh",
+        trigger_dag_id="transitiq_streamlit_plotly_dashboard",
+        wait_for_completion=False,
+        reset_dag_run=True,
+    )
+
     (
         produce_custom_stream_events
         >> consume_to_raw_table
         >> dbt_merge_incremental_stream
         >> dbt_test_stream_models
+        >> trigger_dashboard_refresh
     )

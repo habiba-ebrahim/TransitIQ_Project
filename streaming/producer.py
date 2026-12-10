@@ -1,7 +1,6 @@
 """Simulated GTFS-Realtime-like trip updates -> Kafka topic."""
 import argparse
 import json
-from multiprocessing.resource_sharer import stop
 import random
 import signal
 import time
@@ -12,6 +11,7 @@ import pyodbc
 from confluent_kafka import Producer
 
 from config.config import CONNECTION_STRING
+from streaming.create_topic import ensure_topics
 from streaming.settings import BOOTSTRAP, TOPIC
 
 SCHEDULE_SQL = """
@@ -105,6 +105,11 @@ def main():
     trip_ids = list(schedule)
     print(f"Loaded {len(trip_ids)} trips for city_id={args.city_id}")
 
+    try:
+        ensure_topics()
+    except Exception as exc:                          # broker may still be starting; do not crash
+        print(f"Topic check skipped: {exc}")
+
     producer = Producer({
         "bootstrap.servers": BOOTSTRAP,
         "enable.idempotence": True,
@@ -124,6 +129,7 @@ def main():
         running = False
 
     signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)               # API stop uses SIGINT on Linux; must reach flush()
     if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, stop)
 

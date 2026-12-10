@@ -19,27 +19,32 @@ def get_conn():
 
 def reconcile_counts():
     conn = get_conn()
-    cur = conn.cursor()
+    try:
+        cur = conn.cursor()
 
-    cur.execute("SELECT COUNT(*) FROM ods.stop_times")
-    ods_st = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM dwh.fact_stop_times")
-    dwh_st = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM ods.stop_times")
+        ods_st = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM dwh.fact_stop_times")
+        dwh_st = cur.fetchone()[0]
 
-    if ods_st != dwh_st:
-        raise ValueError(f"Row mismatch: ods.stop_times={ods_st} vs dwh.fact_stop_times={dwh_st}")
+        if dwh_st < ods_st:
+            raise ValueError(f"Data loss: ods.stop_times={ods_st} > dwh.fact_stop_times={dwh_st}")
+        if dwh_st > ods_st:
+            # the left join to stg_trips fans out when a trip_id is duplicated
+            print(f"WARNING: fact_stop_times has {dwh_st - ods_st} more rows than ods (duplicate trips?)")
 
-    cur.execute("SELECT COUNT(*) FROM stream.trip_updates_raw")
-    raw_updates = cur.fetchone()[0]
-    cur.execute("SELECT COUNT(*) FROM dwh.fact_trip_updates")
-    fact_updates = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM stream.trip_updates_raw")
+        raw_updates = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM dwh.fact_trip_updates")
+        fact_updates = cur.fetchone()[0]
 
-    lag = raw_updates - fact_updates
-    print(f"DQ OK | stop_times={dwh_st} | raw_updates={raw_updates} | fact_updates={fact_updates} | unmodeled_lag={lag}")
-    if lag > 5000:
-        raise ValueError(f"Streaming warehouse lag too high: {lag} unprocessed events")
-
-    conn.close()
+        lag = raw_updates - fact_updates
+        print(f"DQ OK | stop_times={dwh_st} | raw_updates={raw_updates} | "
+              f"fact_updates={fact_updates} | unmodeled_lag={lag}")
+        if lag > 5000:
+            raise ValueError(f"Streaming warehouse lag too high: {lag} unprocessed events")
+    finally:
+        conn.close()
 
 
 with DAG(

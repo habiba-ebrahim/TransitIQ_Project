@@ -13,6 +13,14 @@ sources:
       - name: calendar
       - name: calendar_dates
       - name: city
+      # optional GTFS files (present only when a city's feed provides them)
+      - name: shapes
+      - name: transfers
+      - name: translations
+      - name: frequencies
+      - name: fare_attributes
+      - name: fare_rules
+      - name: feed_info
       
   - name: stream
     database: TransitIQ

@@ -1,22 +1,23 @@
+# Secrets come from airflow/.env (copy .env.example -> .env). Never commit .env.
 x-airflow-common: &airflow-common
   build:
     context: .
     dockerfile: Dockerfile
   environment:
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
-    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres/airflow
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD in airflow/.env}@airflow-postgres/airflow
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
-    AIRFLOW__WEBSERVER__SECRET_KEY: 'transitiq-secret-key'
-    DB_HOST: host.docker.internal
-    DB_USER: airflow_user
-    DB_PASSWORD: TransitIQ_Airflow_2026!
-    KAFKA_BOOTSTRAP: host.docker.internal:29092
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?set AIRFLOW_SECRET_KEY in airflow/.env}
+    DB_HOST: ${DB_HOST:-host.docker.internal}
+    DB_USER: ${DB_USER:-airflow_user}
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in airflow/.env}
+    KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-host.docker.internal:29092}
     DBT_PROFILES_DIR: /opt/airflow/transitiq_dbt
     PYTHONPATH: /opt/airflow
   volumes:
     - ./dags:/opt/airflow/dags
     - ./logs:/opt/airflow/logs
-    - ../transitiq_dbt:/opt/airflow/transitiq_dbt
+    - ../TransitIQ_dbt:/opt/airflow/transitiq_dbt      # folder name is case-sensitive on Linux/macOS
     - ../ingestion:/opt/airflow/ingestion
     - ../streaming:/opt/airflow/streaming
     - ../dashboard:/opt/airflow/dashboard
@@ -31,8 +32,10 @@ services:
     container_name: transitiq-airflow-db
     environment:
       POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD in airflow/.env}
       POSTGRES_DB: airflow
+    volumes:
+      - airflow-pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "airflow"]
       interval: 5s
@@ -41,6 +44,13 @@ services:
   airflow-init:
     <<: *airflow-common
     container_name: transitiq-airflow-init
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD in airflow/.env}@airflow-postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?set AIRFLOW_SECRET_KEY in airflow/.env}
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set AIRFLOW_ADMIN_PASSWORD in airflow/.env}
     depends_on:
       airflow-postgres:
         condition: service_healthy
@@ -50,8 +60,8 @@ services:
       - |
         airflow db migrate &&
         airflow users create \
-          --username admin \
-          --password admin \
+          --username "$${AIRFLOW_ADMIN_USER}" \
+          --password "$${AIRFLOW_ADMIN_PASSWORD}" \
           --firstname Hany \
           --lastname Talaat \
           --role Admin \
@@ -83,3 +93,6 @@ services:
         condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
+
+volumes:
+  airflow-pgdata:
