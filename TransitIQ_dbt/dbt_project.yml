@@ -4,13 +4,21 @@ profile: transitiq_dbt
 
 model-paths: ["models"]
 macro-paths: ["macros"]
+test-paths: ["tests"]
 clean-targets: ["target", "dbt_packages"]
+
+vars:
+  date_start: "2020-01-01"     # dim_date range (must cover every GTFS calendar / event date)
+  date_end: "2099-12-31"
 
 models:
   transitiq_dbt:
     staging:
       +materialized: view
       +schema: staging
-    marts:
+    marts:                      # dwh: atomic facts + conformed dimensions ONLY
       +materialized: table
       +schema: dwh
+    semantic:                   # semantic layer: aggregates + BI marts, built ONLY from dwh
+      +materialized: table
+      +schema: semantic

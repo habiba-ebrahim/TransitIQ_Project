@@ -14,7 +14,9 @@ select
     t.service_key,
     u.city_id                     as city_key,
     u.service_date,
+    {{ date_key('u.service_date') }} as service_date_key,   -- FK to dim_date (operating day)
     u.event_time,
+    {{ date_key('u.event_time') }}   as event_date_key,     -- FK to dim_date (UTC event day)
     dateadd(hour, datediff(hour, 0, u.event_time), 0) as event_hour,
     u.stop_sequence,
     u.schedule_relationship,

@@ -3,8 +3,10 @@ services:
     image: apache/kafka:3.8.0
     container_name: transitiq-kafka
     ports:
-      - "9092:9092"
-      - "29092:29092"
+      - "9092:9092"      # host clients (producer, consumer, API)
+      - "29092:29092"    # Docker clients (Airflow)
+    volumes:
+      - kafka-data:/var/lib/kafka/data
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -13,6 +15,14 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,DOCKER:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # auto-created topics get 3 partitions (producer also creates them explicitly)
+      KAFKA_NUM_PARTITIONS: 3
+      # join consumer groups immediately: short-lived --drain consumers start much faster
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+volumes:
+  kafka-data:

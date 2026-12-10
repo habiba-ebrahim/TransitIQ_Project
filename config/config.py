@@ -1,4 +1,11 @@
 import os
+from pathlib import Path
+
+try:                                   # host-side scripts: read <project>/.env if python-dotenv is installed
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+except ImportError:                    # inside Airflow, variables come from docker-compose
+    pass
 
 SERVER = os.getenv("DB_HOST", r".")
 DATABASE = os.getenv("DB_NAME", "TransitIQ")

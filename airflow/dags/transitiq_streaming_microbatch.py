@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.trigger_dagrun import TriggerDagRunOperator
@@ -8,7 +9,7 @@ DBT_DIR = "/opt/airflow/transitiq_dbt"
 
 with DAG(
     dag_id="transitiq_streaming_microbatch",
-    description="End-to-end streaming micro-batch: Producer -> Kafka -> Consumer -> dbt -> Tests -> Dashboard Refresh",
+    description="Streaming micro-batch: Producer -> Kafka -> Consumer -> dbt -> Tests -> Dashboard refresh",
     start_date=datetime(2026, 11, 27),
     schedule="*/2 * * * *",
     catchup=False,
@@ -48,4 +49,19 @@ with DAG(
             f"cd {DBT_DIR} && "
             "dbt test --target docker --select stg_trip_updates fact_trip_updates agg_trip_delay_hourly"
         ),
+    )
+
+    trigger_dashboard_refresh = TriggerDagRunOperator(
+        task_id="trigger_dashboard_refresh",
+        trigger_dag_id="transitiq_streamlit_plotly_dashboard",
+        wait_for_completion=False,
+        reset_dag_run=True,
+    )
+
+    (
+        run_kafka_producer
+        >> run_kafka_consumer
+        >> dbt_run_streaming
+        >> dbt_test_streaming
+        >> trigger_dashboard_refresh
     )

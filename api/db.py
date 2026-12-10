@@ -39,6 +39,17 @@ def stop_exists(city_id, stop_id):
                    stop_id, city_id)
 
 
+def stop_in_trip(city_id, trip_id, stop_id, stop_sequence=None):
+    """True if the scheduled trip really visits this stop (optionally at this sequence)."""
+    sql = (f"SELECT TOP 1 1 FROM dwh.fact_stop_times "
+           f"WHERE trip_key = {HASH} AND stop_key = {HASH} AND city_key = ?")
+    params = [trip_id, stop_id, city_id]
+    if stop_sequence is not None:
+        sql += " AND stop_sequence = ?"
+        params.append(stop_sequence)
+    return _exists(sql, *params)
+
+
 def sample_trips(city_id, limit=25, q=None):
     sql = """
         SELECT TOP (?) t.global_trip_id, r.route_short_name, r.route_long_name, t.trip_headsign
